@@ -11,7 +11,7 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: black;
+  background: #5DACF5; /* FishTimer blue, so there's no black flash */
 }
 
 #unity-canvas {
@@ -20,14 +20,116 @@ html, body {
   display: block;
   touch-action: none;
 }
+
+/* ---------- Loading screen: the fish swims along a wave that fills as FishTimer loads ---------- */
+#loader {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: radial-gradient(circle at 50% 50%, #6BB5F8 0%, #5DACF5 60%, #57A8F3 100%);
+  transition: opacity .5s ease;
+}
+#loader.done { opacity: 0; pointer-events: none; }
+
+.stream {
+  position: relative;
+  width: min(80vw, 700px);
+}
+.stream svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.stream .track { fill: none; stroke: rgba(255,255,255,.28); stroke-width: 5; stroke-linecap: round; }
+.stream .fill  { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset .3s ease; }
+
+.stream .fish {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;   /* centre the fish on the line */
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,.15));
+  will-change: transform;
+}
+
+.loading-text {
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: .5px;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0,0,0,.18);
+}
 </style>
 </head>
 
 <body>
+<div id="loader">
+  <div class="stream" id="stream">
+    <svg id="wave-svg" viewBox="0 0 700 120" aria-hidden="true">
+      <path class="track" d="M0 60 Q 43.75 30 87.50 60 T 175.00 60 T 262.50 60 T 350.00 60 T 437.50 60 T 525.00 60 T 612.50 60 T 700.00 60"></path>
+      <path class="fill" id="wave-fill" d="M0 60 Q 43.75 30 87.50 60 T 175.00 60 T 262.50 60 T 350.00 60 T 437.50 60 T 525.00 60 T 612.50 60 T 700.00 60"></path>
+    </svg>
+    <img class="fish" id="fish" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAGM2lUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4KPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iWE1QIENvcmUgNS41LjAiPgogPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4KICA8cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0iIgogICAgeG1sbnM6dGlmZj0iaHR0cDovL25zLmFkb2JlLmNvbS90aWZmLzEuMC8iCiAgICB4bWxuczpkYz0iaHR0cDovL3B1cmwub3JnL2RjL2VsZW1lbnRzLzEuMS8iCiAgICB4bWxuczpleGlmPSJodHRwOi8vbnMuYWRvYmUuY29tL2V4aWYvMS4wLyIKICAgIHhtbG5zOnBob3Rvc2hvcD0iaHR0cDovL25zLmFkb2JlLmNvbS9waG90b3Nob3AvMS4wLyIKICAgIHhtbG5zOnhtcD0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wLyIKICAgIHhtbG5zOnhtcE1NPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvbW0vIgogICAgeG1sbnM6c3RFdnQ9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZUV2ZW50IyIKICAgdGlmZjpJbWFnZUxlbmd0aD0iNjQiCiAgIHRpZmY6SW1hZ2VXaWR0aD0iNjQiCiAgIHRpZmY6UmVzb2x1dGlvblVuaXQ9IjIiCiAgIHRpZmY6WFJlc29sdXRpb249IjcyLzEiCiAgIHRpZmY6WVJlc29sdXRpb249IjcyLzEiCiAgIGV4aWY6UGl4ZWxYRGltZW5zaW9uPSI2NCIKICAgZXhpZjpQaXhlbFlEaW1lbnNpb249IjY0IgogICBleGlmOkNvbG9yU3BhY2U9IjEiCiAgIHBob3Rvc2hvcDpDb2xvck1vZGU9IjMiCiAgIHBob3Rvc2hvcDpJQ0NQcm9maWxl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">
+  </div>
+  <div class="loading-text">Loading FishTimer&hellip;</div>
+</div>
+
 <canvas id="unity-canvas" tabindex="-1"></canvas>
 
 <script>
 const canvas = document.getElementById("unity-canvas");
+const loader = document.getElementById("loader");
+const svg = document.getElementById("wave-svg");
+const fill = document.getElementById("wave-fill");
+const fish = document.getElementById("fish");
+
+// progress: the white line fills from left to right
+const waveLength = fill.getTotalLength();
+fill.style.strokeDasharray = waveLength;
+fill.style.strokeDashoffset = waveLength;
+function setProgress(p) {
+  p = Math.max(0, Math.min(1, p));
+  fill.style.strokeDashoffset = waveLength * (1 - p);
+}
+
+// the fish swims along the wave, head first, and turns around at each end
+const swimSeconds = 6;   // one way across
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let running = true;
+
+function placeFish(s, goingRight) {
+  const scale = svg.getBoundingClientRect().width / 700; // svg units -> pixels
+  const a = fill.getPointAtLength(Math.max(0, s - 1));
+  const b = fill.getPointAtLength(Math.min(waveLength, s + 1));
+  const p = fill.getPointAtLength(s);
+  let angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI; // direction of the line, left to right
+  // the fish picture faces left: flip it when swimming right
+  const turn = goingRight ? "rotate(" + angle + "deg) scaleX(-1)" : "rotate(" + angle + "deg)";
+  fish.style.transform = "translate(" + (p.x * scale) + "px," + (p.y * scale) + "px) " + turn;
+}
+
+function swim(time) {
+  if (!running) return;
+  const t = (time / 1000) % (swimSeconds * 2);
+  const goingLeft = t < swimSeconds;               // starts on the right, swims left first
+  const k = goingLeft ? t / swimSeconds : (t - swimSeconds) / swimSeconds;
+  const eased = 0.5 - 0.5 * Math.cos(k * Math.PI); // slows down gently before turning
+  const s = goingLeft ? waveLength * (1 - eased) : waveLength * eased;
+  placeFish(s, !goingLeft);
+  requestAnimationFrame(swim);
+}
+
+if (reduceMotion) placeFish(waveLength / 2, false);
+else requestAnimationFrame(swim);
 
 const config = {
   dataUrl: "Build/Cube.data.unityweb",
@@ -45,8 +147,16 @@ const script = document.createElement("script");
 script.src = "Build/Cube.loader.js";
 
 script.onload = () => {
-  createUnityInstance(canvas, config)
-    .catch(console.error);
+  createUnityInstance(canvas, config, setProgress)
+    .then(() => {
+      setProgress(1);
+      loader.classList.add("done");                 // fade out
+      setTimeout(() => { running = false; loader.remove(); }, 600);
+    })
+    .catch((err) => {
+      console.error(err);
+      loader.querySelector(".loading-text").textContent = "Couldn't load FishTimer. Please refresh the page.";
+    });
 };
 
 document.body.appendChild(script);
