@@ -2,7 +2,7 @@
 <html lang="en-us">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,height=device-height,initial-scale=1.0,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,height=device-height,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
 <title>FishTimer</title>
 
 <style>
@@ -12,6 +12,13 @@ html, body {
   height: 100%;
   overflow: hidden;
   background: #5DACF5; /* FishTimer blue, so there's no black flash */
+  touch-action: none;            /* no double-tap or pinch zoom anywhere on the page */
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Unity's hidden text field for the phone keyboard: 16px stops iPhone from zooming in on it */
+input, textarea {
+  font-size: 16px !important;
 }
 
 #unity-canvas {
@@ -86,6 +93,17 @@ html, body {
 <canvas id="unity-canvas" tabindex="-1"></canvas>
 
 <script>
+// iPhone Safari ignores user-scalable=no for pinching: block the pinch and double-tap zoom here
+["gesturestart", "gesturechange", "gestureend"].forEach(function (type) {
+  document.addEventListener(type, function (e) { e.preventDefault(); }, { passive: false });
+});
+let lastTouchEnd = 0;
+document.addEventListener("touchend", function (e) {
+  const now = Date.now();
+  if (now - lastTouchEnd < 300 && e.target.tagName !== "INPUT" && e.target.tagName !== "TEXTAREA") e.preventDefault();
+  lastTouchEnd = now;
+}, { passive: false });
+
 const canvas = document.getElementById("unity-canvas");
 const loader = document.getElementById("loader");
 const svg = document.getElementById("wave-svg");
