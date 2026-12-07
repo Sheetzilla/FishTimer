@@ -158,7 +158,7 @@ const config = {
   productName: "FishTimer",
   productVersion: "0.1.0",
   matchWebGLToCanvasSize: true,
-  devicePixelRatio: window.devicePixelRatio || 1 // match each screen (iPhones are 3)
+  devicePixelRatio: Math.max(2, window.devicePixelRatio || 1) // at least 2 (smooth edges on PC), 3 on iPhones
 };
 
 const script = document.createElement("script");
